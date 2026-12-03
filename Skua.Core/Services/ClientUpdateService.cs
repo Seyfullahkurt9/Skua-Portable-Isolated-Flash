@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Newtonsoft.Json;
 using Skua.Core.Interfaces;
 using Skua.Core.Messaging;
+using Skua.Core.Models;
 using Skua.Core.Models.GitHub;
 using Skua.Core.Utils;
 using System.Diagnostics;
@@ -45,11 +46,24 @@ public class ClientUpdateService : IClientUpdateService
         try
         {
             progress?.Report("Downloading...");
-            string? downloadUrl = Environment.Is64BitOperatingSystem ? info.Assets.FirstOrDefault(a => a.BrowserUrl!.Contains("x64"))?.BrowserUrl : info.Assets.FirstOrDefault(a => a.BrowserUrl!.Contains("x86"))?.BrowserUrl;
+            string archToken = Environment.Is64BitOperatingSystem ? "x64" : "x86";
+            // A portable layout must never run an MSI installer (it would write to
+            // Program Files and register the app machine-wide). Prefer the ZIP asset.
+            string? downloadUrl = ClientFileSources.IsPortable
+                ? info.Assets.FirstOrDefault(a => a.BrowserUrl!.Contains(archToken) && a.BrowserUrl!.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))?.BrowserUrl
+                : info.Assets.FirstOrDefault(a => a.BrowserUrl!.Contains(archToken))?.BrowserUrl;
 
-            string? fileName = downloadUrl!.Split('/').Last();
+            if (downloadUrl is null)
+            {
+                progress?.Report(ClientFileSources.IsPortable
+                    ? "No portable ZIP update is available for this release."
+                    : "No update asset is available for this platform.");
+                return;
+            }
 
             byte[] file = await HttpClients.Default.GetByteArrayAsync(downloadUrl);
+
+            string? fileName = downloadUrl.Split('/').Last();
 
             progress?.Report("Writing to folder...");
             string path = _settingsService.Get("ClientDownloadPath", string.Empty);
@@ -61,6 +75,17 @@ public class ClientUpdateService : IClientUpdateService
             string extension = Path.GetExtension(filePath);
             if (extension is ".msi" or ".exe")
             {
+                if (ClientFileSources.IsPortable)
+                {
+                    progress?.Report("Portable mode does not run installers. Use the ZIP build to update.");
+                    _dialogService.ShowMessageBox(
+                        "This update is an installer (MSI/EXE).\r\n\r\n" +
+                        "Portable mode never runs installers because they write outside the app folder.\r\n" +
+                        "Download the portable ZIP release and replace the folder manually.",
+                        "Portable update");
+                    return;
+                }
+
                 string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
                 ProcessStartInfo startInfo = new(Path.Combine(winDir, @"System32\msiexec.exe"),
                     $"/i {filePath} /quiet /passive /qb!- /norestart ALLUSERS=1")

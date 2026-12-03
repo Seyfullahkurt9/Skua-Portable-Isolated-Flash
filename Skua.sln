@@ -37,6 +37,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Skua.SyncConsole", "Skua.Sy
 EndProject
 Project("{B7DD6F7E-DEF8-4E67-B5B7-07EF123DB6F0}") = "Skua.Installer", "Skua.Installer\Skua.Installer.wixproj", "{83AB2857-FE3F-477D-A0F7-F0F4BDBB30CA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Skua.FlashHost", "Skua.FlashHost\Skua.FlashHost.csproj", "{78487101-FF04-4E55-BF42-440E3AC4D5E9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -192,6 +194,18 @@ Global
 		{83AB2857-FE3F-477D-A0F7-F0F4BDBB30CA}.Release|Any CPU.Build.0 = Release|x64
 		{83AB2857-FE3F-477D-A0F7-F0F4BDBB30CA}.Release|x64.ActiveCfg = Release|x64
 		{83AB2857-FE3F-477D-A0F7-F0F4BDBB30CA}.Release|x86.ActiveCfg = Release|x86
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Debug|x64.ActiveCfg = Debug|x64
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Debug|x64.Build.0 = Debug|x64
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Debug|x86.ActiveCfg = Debug|x86
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Debug|x86.Build.0 = Debug|x86
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Release|x64.ActiveCfg = Release|x64
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Release|x64.Build.0 = Release|x64
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Release|x86.ActiveCfg = Release|x86
+		{78487101-FF04-4E55-BF42-440E3AC4D5E9}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

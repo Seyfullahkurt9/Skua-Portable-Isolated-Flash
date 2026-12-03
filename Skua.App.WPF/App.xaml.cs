@@ -43,9 +43,6 @@ public sealed partial class App : Application
 
         InitializeComponent();
 
-        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        string targetPath = Path.Combine(appData, "Skua");
-
         Services.GetRequiredService<IClientFilesService>().CreateDirectories();
         Services.GetRequiredService<IClientFilesService>().CreateFiles();
         Task.Factory.StartNew(async () => await Services.GetRequiredService<IScriptServers>().GetServers());

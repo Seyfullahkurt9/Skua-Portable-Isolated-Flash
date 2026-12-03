@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <StartupObject>Skua.App.WPF.Program</StartupObject>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -42,6 +43,17 @@
     <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Resource Include="SkuaIcon.ico" />
+  </ItemGroup>
+
+  <!--
+    Bundled Flash ActiveX control for registration-free COM (see app.manifest).
+    Both bitnesses are kept in the repo; the matching one is copied to the output
+    as Flash\Flash.ocx, which is the path referenced by the manifest.
+  -->
+  <ItemGroup>
+    <Content Include="Flash\Flash64.ocx" Link="Flash\Flash.ocx" CopyToOutputDirectory="PreserveNewest" Condition="'$(Platform)' != 'x86'" />
+    <Content Include="Flash\Flash32.ocx" Link="Flash\Flash.ocx" CopyToOutputDirectory="PreserveNewest" Condition="'$(Platform)' == 'x86'" />
+    <Content Include="portable.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -121,14 +133,14 @@
 		<Move SourceFiles="$(TargetDir)Skua.App.WPF.exe" DestinationFiles="$(TargetDir)Skua.exe" Condition="'$(Configuration)' == 'Release'" />
 		<MakeDir Directories="$(TargetDir)Assemblies" />
 		<ItemGroup>
-			<FilesToMove Include="$(TargetDir)**\*.*" Exclude="$(TargetDir)Skua.App.WPF.dll;$(TargetDir)*.zip;$(TargetDir)*.swf;$(TargetDir)*.cfg;$(TargetDir)*.pspdb;$(TargetDir)*.pssym;$(TargetDir)*.json;$(TargetDir)*.txt;$(TargetDir)*.exe;$(TargetDir)*.config;$(TargetDir)*.manifest;$(TargetDir)assemblies\**;$(TargetDir)options\**;$(TargetDir)tmp\**;$(TargetDir)tools\**;$(TargetDir)plugins\**;$(TargetDir)Scripts\**;$(TargetDir)FFDec\**" />
+			<FilesToMove Include="$(TargetDir)**\*.*" Exclude="$(TargetDir)Skua.App.WPF.dll;$(TargetDir)*.zip;$(TargetDir)*.swf;$(TargetDir)*.cfg;$(TargetDir)*.pspdb;$(TargetDir)*.pssym;$(TargetDir)*.json;$(TargetDir)*.txt;$(TargetDir)*.exe;$(TargetDir)*.config;$(TargetDir)*.manifest;$(TargetDir)assemblies\**;$(TargetDir)options\**;$(TargetDir)tmp\**;$(TargetDir)tools\**;$(TargetDir)plugins\**;$(TargetDir)Scripts\**;$(TargetDir)FFDec\**;$(TargetDir)Flash\**" />
 		</ItemGroup>
 		<Move SourceFiles="@(FilesToMove)" DestinationFolder="$(TargetDir)Assemblies\%(RecursiveDir)" />
-		<MakeDir Directories="..\Build\$(PlatformName)" Condition="'$(Configuration)' == 'Release'" />
-		<ItemGroup Condition="'$(Configuration)' == 'Release'">
+		<MakeDir Directories="..\Build\$(PlatformName)" Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' == ''" />
+		<ItemGroup Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' == ''">
 			<BuildOutputFiles Include="$(TargetDir)**\*.*" />
 		</ItemGroup>
-		<Copy SourceFiles="@(BuildOutputFiles)" DestinationFolder="..\Build\$(PlatformName)\%(RecursiveDir)" Condition="'$(Configuration)' == 'Release'" />
+		<Copy SourceFiles="@(BuildOutputFiles)" DestinationFolder="..\Build\$(PlatformName)\%(RecursiveDir)" Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' == ''" />
 	</Target>
 
 </Project>

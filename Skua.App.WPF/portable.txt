@@ -1,0 +1,7 @@
+Portable layout marker.
+
+When this file exists next to Skua.exe, Skua stores its data in the "Data"
+folder next to the executable instead of %APPDATA%\Skua.
+
+You can also override the location with the SKUA_PORTABLE_DIR environment
+variable. Delete this file to fall back to the legacy %APPDATA%\Skua layout.

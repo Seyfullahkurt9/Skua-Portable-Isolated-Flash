@@ -1,3 +1,5 @@
+using Skua.Core.Models;
+
 namespace Skua.Core.Utils;
 
 public static class FlashTrustManager
@@ -10,6 +12,13 @@ public static class FlashTrustManager
 
     public static void EnsureTrustFile()
     {
+        // The registration-free Flash host does not need a trust file, and a
+        // portable layout must not write outside its own folder. Flash itself
+        // still keeps its SharedObjects under %APPDATA%; that cannot be moved
+        // without OS-level profile isolation.
+        if (ClientFileSources.IsPortable)
+            return;
+
         try
         {
             Directory.CreateDirectory(TrustFolderPath);

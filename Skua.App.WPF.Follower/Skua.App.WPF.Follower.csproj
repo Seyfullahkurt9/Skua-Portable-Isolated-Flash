@@ -7,6 +7,7 @@
       <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
@@ -81,6 +82,12 @@
 
     <ItemGroup>
       <Folder Include="Assemblies\" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Registration-free Flash ActiveX control (see app.manifest). -->
+        <Content Include="..\Skua.App.WPF\Flash\Flash64.ocx" Link="Flash\Flash.ocx" CopyToOutputDirectory="PreserveNewest" Condition="'$(Platform)' != 'x86'" />
+        <Content Include="..\Skua.App.WPF\Flash\Flash32.ocx" Link="Flash\Flash.ocx" CopyToOutputDirectory="PreserveNewest" Condition="'$(Platform)' == 'x86'" />
     </ItemGroup>
 
 </Project>

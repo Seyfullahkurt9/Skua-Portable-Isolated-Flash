@@ -29,11 +29,28 @@ public class FlashUtil : IFlashUtil
     private readonly IMessenger _messenger;
     private readonly Lazy<IScriptManager> _lazyManager;
     private AxShockwaveFlash? Flash;
+    private RemoteFlashSession? _remote;
+    private SynchronizationContext? _uiContext;
+
+    /// <summary>
+    /// Flash runs in a separate process (Skua.FlashHost.exe) whenever the host
+    /// executable is present next to Skua.exe. Set SKUA_FLASH_HOST=0 to force
+    /// the legacy in-process ActiveX path.
+    /// </summary>
+    private static bool UseIsolatedFlashHost =>
+        !string.Equals(Environment.GetEnvironmentVariable("SKUA_FLASH_HOST"), "0", StringComparison.Ordinal) &&
+        File.Exists(Path.Combine(AppContext.BaseDirectory, "Skua.FlashHost.exe"));
 
     public event FlashCallHandler? FlashCall;
 
     public void InitializeFlash()
     {
+        if (UseIsolatedFlashHost)
+        {
+            InitializeRemoteFlash();
+            return;
+        }
+
         try
         {
             if (!EoLHook.IsHooked)
@@ -51,7 +68,7 @@ public class FlashUtil : IFlashUtil
             _messenger.Send<FlashChangedMessage<AxShockwaveFlash>>(new(flash));
             flash.EndInit();
             Flash = flash;
-            byte[] swf = File.ReadAllBytes("skua.swf");
+            byte[] swf = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "skua.swf"));
             using MemoryStream stream = new();
             using BinaryWriter writer = new(stream);
             writer.Write(8 + swf.Length);
@@ -63,8 +80,18 @@ public class FlashUtil : IFlashUtil
         }
         catch
         {
-            if (MessageBox.Show($"Please, uninstall and then reinstall CleanFlash via the Gif provided \r\nDo you want view the instructional Gif?", "Clean Flash missing/installed incorrectly", MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation) == DialogResult.Yes)
-                Ioc.Default.GetRequiredService<IProcessService>().OpenLink("https://imgur.com/ztsLYZ1");
+            // The bundled Flash ActiveX control is loaded registration-free from
+            // Flash\Flash.ocx (see app.manifest). If it cannot be loaded the most
+            // likely cause is a missing/corrupt file or a wrong-bitness build.
+            if (MessageBox.Show(
+                    "The bundled Flash runtime could not be loaded.\r\n\r\n" +
+                    "Make sure the Flash\\Flash.ocx file exists next to Skua.exe and that " +
+                    "your build matches its bitness (x64 or x86).\r\n\r\n" +
+                    "Open the troubleshooting page?",
+                    "Flash runtime not available",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Exclamation) == DialogResult.Yes)
+                Ioc.Default.GetRequiredService<IProcessService>().OpenLink("https://github.com/auqw/Skua");
             Environment.Exit(0);
         }
         finally
@@ -73,8 +100,57 @@ public class FlashUtil : IFlashUtil
         }
     }
 
+    private void InitializeRemoteFlash()
+    {
+        try
+        {
+            CleanupOldFlash();
+            _uiContext = SynchronizationContext.Current;
+
+            string hostExe = Path.Combine(AppContext.BaseDirectory, "Skua.FlashHost.exe");
+            string swfPath = Path.Combine(AppContext.BaseDirectory, "skua.swf");
+
+            _remote = RemoteFlashSession.Start(hostExe, swfPath, TimeSpan.FromSeconds(30));
+            _remote.FlashCall += OnRemoteFlashCall;
+            _remote.HostExited += () => _messenger.Send(
+                new FlashErrorMessage(
+                    new InvalidOperationException("The isolated Flash host exited unexpectedly."),
+                    "FlashHost"));
+
+            _messenger.Send<FlashHostSurfaceMessage>(new(new RemoteFlashSurface(_remote.HostWindowHandle)));
+            _messenger.Send<FlashHostStatusMessage>(
+                new($"Flash is isolated in Skua.FlashHost.exe ({_remote.HardeningStatus})."));
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new FlashErrorMessage(ex, "InitializeRemoteFlash"));
+            MessageBox.Show(
+                "The isolated Flash host could not be started.\r\n\r\n" +
+                ex.Message + "\r\n\r\n" +
+                "Set SKUA_FLASH_HOST=0 to fall back to in-process Flash.",
+                "Isolated Flash host",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            Environment.Exit(1);
+        }
+    }
+
+    private void OnRemoteFlashCall(string request)
+    {
+        if (_uiContext is not null)
+            _uiContext.Post(_ => CallHandlerXml(request), null);
+        else
+            CallHandlerXml(request);
+    }
+
     private void CleanupOldFlash()
     {
+        if (_remote is not null)
+        {
+            try { _remote.Dispose(); } catch { /* ignored */ }
+            _remote = null;
+        }
+
         if (Flash == null) return;
 
         Flash.FlashCall -= CallHandler;
@@ -108,11 +184,16 @@ public class FlashUtil : IFlashUtil
 
     private void CallHandler(object sender, _IShockwaveFlashEvents_FlashCallEvent e)
     {
+        CallHandlerXml(e.request);
+    }
+
+    private void CallHandlerXml(string request)
+    {
         string function;
         object[] args;
         try
         {
-            XElement el = XElement.Parse(e.request);
+            XElement el = XElement.Parse(request);
             function = el.Attribute("name")!.Value;
             args = el.Elements().Select(x => FromFlashXml(x)).ToArray();
         }
@@ -172,7 +253,9 @@ public class FlashUtil : IFlashUtil
                 req.Append("</arguments>");
             }
             req.Append("</invoke>");
-            string? result = Flash?.CallFunction(req.ToString());
+            string? result = _remote is not null
+                ? _remote.CallFunction(req.ToString())
+                : Flash?.CallFunction(req.ToString());
             if (result is null)
             {
                 // Flash has nothing to return yet, e.g. before the loader's callbacks exist.

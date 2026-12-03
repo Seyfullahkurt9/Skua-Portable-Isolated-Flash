@@ -10,6 +10,15 @@ public class EoLHook
 
     public static bool IsHooked => _hook is not null;
 
+    /// <summary>
+    /// In-process IAT hooking (CoreHook) is invasive and unnecessary with patched
+    /// Flash builds (e.g. CleanFlash 34.0.0.376). It is disabled by default and can
+    /// be re-enabled with SKUA_EOL_HOOK=1 for older Flash builds that still enforce
+    /// the EOL kill-switch.
+    /// </summary>
+    public static bool Enabled { get; } =
+        string.Equals(Environment.GetEnvironmentVariable("SKUA_EOL_HOOK"), "1", StringComparison.Ordinal);
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern void GetSystemTime(IntPtr lpSystemTime);
 
@@ -25,6 +34,9 @@ public class EoLHook
 
     public static void Hook()
     {
+        if (!Enabled)
+            return;
+
         _hook = LocalHook.Create(LocalHook.GetProcAddress("kernel32.dll", "GetSystemTime"), new GetSystemTimeDelegate(GetSystemTimeHooked), null);
         _hook.ThreadACL.SetInclusiveACL(new int[1]);
     }

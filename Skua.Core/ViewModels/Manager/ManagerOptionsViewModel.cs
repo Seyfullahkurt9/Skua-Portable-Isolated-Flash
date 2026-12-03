@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
 using Skua.Core.Interfaces;
+using Skua.Core.Models;
 using Skua.Core.Utils;
 
 namespace Skua.Core.ViewModels.Manager;
@@ -21,7 +22,7 @@ public class ManagerOptionsViewModel : ObservableObject
             if (Directory.Exists(initialDirectory))
                 _settingsService.Set("ClientDownloadPath", initialDirectory);
             else
-                _settingsService.Set("ClientDownloadPath", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)));
+                _settingsService.Set("ClientDownloadPath", ClientFileSources.SkuaDIR);
         }
 
         _downloadPath = _settingsService.Get("ClientDownloadPath", string.Empty);
@@ -57,7 +58,7 @@ public class ManagerOptionsViewModel : ObservableObject
             if (Directory.Exists(initialDirectory))
                 _settingsService.Set("ClientDownloadPath", initialDirectory);
             else
-                _settingsService.Set("ClientDownloadPath", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)));
+                _settingsService.Set("ClientDownloadPath", ClientFileSources.SkuaDIR);
         }
 
         string? folderPath = _fileService.OpenFolder(initialDirectory);

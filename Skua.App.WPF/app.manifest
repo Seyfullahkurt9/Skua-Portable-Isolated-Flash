@@ -22,4 +22,16 @@
       <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
     </windowsSettings>
   </application>
+
+  <!--
+    Registration-free COM for the bundled Flash ActiveX control.
+    The OCX lives next to the app in Flash\Flash.ocx; no regsvr32, no MSI,
+    no machine-wide Flash registration is required.
+  -->
+  <file name="Flash\Flash.ocx">
+    <comClass clsid="{D27CDB6E-AE6D-11CF-96B8-444553540000}"
+              threadingModel="Apartment"
+              progid="ShockwaveFlash.ShockwaveFlash"
+              description="Shockwave Flash Object" />
+  </file>
 </assembly>
