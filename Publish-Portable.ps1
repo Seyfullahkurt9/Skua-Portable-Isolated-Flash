@@ -132,7 +132,9 @@ start "" "%~dp0Skua.Manager.exe"
 # Windows Sandbox (Pro/Enterprise/Education + Windows Sandbox feature).
 @"
 @echo off
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Start-Sandbox.ps1" %*
+set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if not exist "%PS%" set "PS=pwsh"
+"%PS%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0Start-Sandbox.ps1" %*
 "@ | Set-Content -Encoding ASCII (Join-Path $destination "Start-Sandbox.cmd")
 Copy-Item (Join-Path $repo "Start-Sandbox.ps1") (Join-Path $destination "Start-Sandbox.ps1") -Force
 Copy-Item (Join-Path $repo "PORTABLE.md") (Join-Path $destination "PORTABLE.md") -Force
