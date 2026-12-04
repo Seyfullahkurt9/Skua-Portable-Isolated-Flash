@@ -94,6 +94,10 @@ jobs:
           "build=$($shouldBuild.ToString().ToLower())" >> $env:GITHUB_OUTPUT
           Write-Host "event=$event changed=$changed releaseReady=$releaseReady build=$shouldBuild"
 
+          # gh release view returns 1 when the release does not exist yet.
+          # Do not let that stale exit code fail the step.
+          exit 0
+
       - name: Setup .NET
         if: steps.decide.outputs.build == 'true'
         uses: actions/setup-dotnet@v4
