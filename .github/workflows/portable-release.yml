@@ -125,13 +125,28 @@ jobs:
           $zip = "Skua-Portable-x64.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
 
+          # Archive root must be Skua-Portable-x64/ (no extra "dist" folder),
+          # so extracting gives the package directly.
+          $zipPath = Join-Path (Get-Location) $zip
           $sevenZip = Join-Path $env:ProgramFiles "7-Zip\7z.exe"
           if (Test-Path $sevenZip) {
-            & $sevenZip a -tzip -mx=5 $zip $dist | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "7-Zip failed." }
+            Push-Location "dist"
+            try {
+              & $sevenZip a -tzip -mx=5 $zipPath "Skua-Portable-x64" | Out-Null
+              if ($LASTEXITCODE -ne 0) { throw "7-Zip failed." }
+            } finally {
+              Pop-Location
+            }
           } else {
             Compress-Archive -Path $dist -DestinationPath $zip -CompressionLevel Optimal
           }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $firstEntry = [IO.Compression.ZipFile]::OpenRead($zipPath).Entries | Select-Object -First 1
+          if ($firstEntry.FullName -notlike "Skua-Portable-x64/*") {
+            throw "Unexpected archive layout: $($firstEntry.FullName)"
+          }
+          Write-Host "Archive root: $($firstEntry.FullName)"
 
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
           "$hash  $zip" | Set-Content -Encoding ASCII SHA256SUMS.txt
