@@ -30,6 +30,9 @@ jobs:
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
+      # Without this, gh may resolve the "upstream" remote and try to publish
+      # the release to auqw/Skua instead of this fork.
+      GH_REPO: ${{ github.repository }}
 
     steps:
       - name: Checkout
