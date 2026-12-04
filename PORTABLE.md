@@ -170,14 +170,23 @@ dist\Skua-Portable-x64\Skua.exe       (doğrudan oyun istemcisi)
 - 6 saatte bir `auqw/Skua` `master` dalını kontrol eder; yeni commit varsa fork'a merge eder.
 - Yeni commit yoksa ve release zaten hazırsa build'i atlar (Actions dakikası harcamaz).
 - `Publish-Portable.ps1 -Platform win-x64 -IncludeFFDec` ile paketi üretir.
+- Arşiv kökü doğrudan `Skua-Portable-x64/` olacak şekilde zip'ler
+  (`Skua-Portable-x64.zip`), SHA-256 üretir.
 - `Skua-Portable-x64.zip`, `SHA256SUMS.txt` ve `build-info.txt` dosyalarını
   `portable-latest` adlı **tek bir rolling release**'e yükler (eski asset'i ezer).
+- Upstream merge'ini ancak build + release **başarılı olduktan sonra** fork'a
+  push eder. Build patlarsa fork son iyi commit'te kalır ve bir sonraki tur
+  yeniden dener.
 
 İndirme adresi (bu fork):
 
 ```text
 https://github.com/Seyfullahkurt9/Skua/releases/latest/download/Skua-Portable-x64.zip
 ```
+
+Kurulum: zip'i bir klasöre çıkar, `Skua-Portable-x64\Start.cmd` (Manager) veya
+`Skua-Portable-x64\Skua.exe` (doğrudan istemci) çalıştır. Zip içinde `dist\`
+gibi ek bir katman yoktur.
 
 Fork: <https://github.com/Seyfullahkurt9/Skua>
 
