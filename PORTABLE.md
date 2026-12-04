@@ -181,14 +181,14 @@ dist\Skua-Portable-x64\Skua.exe       (doğrudan oyun istemcisi)
 İndirme adresi (bu fork):
 
 ```text
-https://github.com/Seyfullahkurt9/Skua/releases/latest/download/Skua-Portable-x64.zip
+https://github.com/Seyfullahkurt9/Skua-Portable-Isolated-Flash/releases/latest/download/Skua-Portable-x64.zip
 ```
 
 Kurulum: zip'i bir klasöre çıkar, `Skua-Portable-x64\Start.cmd` (Manager) veya
 `Skua-Portable-x64\Skua.exe` (doğrudan istemci) çalıştır. Zip içinde `dist\`
 gibi ek bir katman yoktur.
 
-Fork: <https://github.com/Seyfullahkurt9/Skua>
+Fork: <https://github.com/Seyfullahkurt9/Skua-Portable-Isolated-Flash>
 
 Repo private ise aynı release sayfasından GitHub oturumuyla indirilir.
 Actions sekmesinden **Portable isolated build → Run workflow** ile elle de
