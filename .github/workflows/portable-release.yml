@@ -1,0 +1,170 @@
+name: Portable isolated build
+
+# Keeps this fork in sync with auqw/Skua, builds the self-contained portable
+# package and refreshes a single rolling release. The download URL stays stable:
+#   <repo>/releases/latest/download/Skua-Portable-x64.zip
+#
+# Manual run: Actions -> "Portable isolated build" -> Run workflow.
+
+on:
+  schedule:
+    # Every 6 hours. The job is cheap when upstream has no new commits.
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths-ignore:
+      - "dist/**"
+      - "**/*.md"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portable-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.autocrlf false
+
+      - name: Sync upstream (auqw/Skua)
+        id: sync
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $remotes = git remote
+          if (-not ($remotes -contains "upstream")) {
+            git remote add upstream https://github.com/auqw/Skua.git
+          }
+
+          git fetch --no-tags upstream master
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch upstream." }
+
+          $behind = [int](git rev-list --count "HEAD..upstream/master")
+          Write-Host "Upstream commits not in this fork: $behind"
+
+          if ($behind -eq 0) {
+            "changed=false" >> $env:GITHUB_OUTPUT
+            return
+          }
+
+          git merge --no-edit -m "Merge upstream auqw/Skua" upstream/master
+          if ($LASTEXITCODE -ne 0) {
+            git merge --abort
+            Write-Error "Upstream merge conflict. Resolve locally; the last working release was left unchanged."
+            exit 1
+          }
+
+          git push origin HEAD:master
+          if ($LASTEXITCODE -ne 0) { throw "Could not push the merged master branch." }
+
+          "changed=true" >> $env:GITHUB_OUTPUT
+
+      - name: Decide whether to build
+        id: decide
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $assets = gh release view portable-latest --json assets --jq ".assets[].name" 2>$null
+          $releaseReady = ($LASTEXITCODE -eq 0) -and ($assets -contains "Skua-Portable-x64.zip")
+
+          $event = "${{ github.event_name }}"
+          $changed = "${{ steps.sync.outputs.changed }}" -eq "true"
+          $shouldBuild = ($event -ne "schedule") -or $changed -or (-not $releaseReady)
+
+          "build=$($shouldBuild.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "event=$event changed=$changed releaseReady=$releaseReady build=$shouldBuild"
+
+      - name: Setup .NET
+        if: steps.decide.outputs.build == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build portable package
+        if: steps.decide.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          ./Publish-Portable.ps1 -Platform win-x64 -IncludeFFDec
+
+      - name: Package
+        if: steps.decide.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $dist = "dist\Skua-Portable-x64"
+          if (-not (Test-Path $dist)) { throw "Portable output missing: $dist" }
+
+          $zip = "Skua-Portable-x64.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+
+          $sevenZip = Join-Path $env:ProgramFiles "7-Zip\7z.exe"
+          if (Test-Path $sevenZip) {
+            & $sevenZip a -tzip -mx=5 $zip $dist | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "7-Zip failed." }
+          } else {
+            Compress-Archive -Path $dist -DestinationPath $zip -CompressionLevel Optimal
+          }
+
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          "$hash  $zip" | Set-Content -Encoding ASCII SHA256SUMS.txt
+
+          @(
+            "commit=${{ github.sha }}"
+            "run=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            "built=$((Get-Date).ToUniversalTime().ToString("o"))"
+          ) | Set-Content -Encoding UTF8 build-info.txt
+
+          $sizeMb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+          Write-Host "Archive: $zip ($sizeMb MB)"
+          "sizeMb=$sizeMb" >> $env:GITHUB_OUTPUT
+
+      - name: Publish rolling release
+        if: steps.decide.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $tag = "portable-latest"
+          $title = "Skua Portable (isolated Flash) - latest"
+          $notes = @(
+            "Automated self-contained portable build."
+            ""
+            "- Upstream: auqw/Skua"
+            "- Commit: ${{ github.sha }}"
+            "- Flash: bundled, registration-free, isolated in Skua.FlashHost.exe"
+            "- Extract Skua-Portable-x64.zip and run Start.cmd."
+            ""
+            "See PORTABLE.md inside the zip for architecture, verification and limitations."
+            "Build log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          ) -join "`n"
+
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag Skua-Portable-x64.zip SHA256SUMS.txt build-info.txt --title $title --notes $notes --latest
+          } else {
+            gh release upload $tag Skua-Portable-x64.zip SHA256SUMS.txt build-info.txt --clobber
+            gh release edit $tag --title $title --notes $notes --latest
+          }
+
+          if ($LASTEXITCODE -ne 0) { throw "Release upload failed." }

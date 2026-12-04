@@ -163,6 +163,36 @@ dist\Skua-Portable-x64\Skua.exe       (doğrudan oyun istemcisi)
 
 İlk çalıştırmada `Data\`, `Data\Scripts\` ve `Skua.settings.json` yanında oluşur.
 
+## GitHub Actions ile otomatik build
+
+`.github/workflows/portable-release.yml` şunları yapar:
+
+- 6 saatte bir `auqw/Skua` `master` dalını kontrol eder; yeni commit varsa fork'a merge eder.
+- Yeni commit yoksa ve release zaten hazırsa build'i atlar (Actions dakikası harcamaz).
+- `Publish-Portable.ps1 -Platform win-x64 -IncludeFFDec` ile paketi üretir.
+- `Skua-Portable-x64.zip`, `SHA256SUMS.txt` ve `build-info.txt` dosyalarını
+  `portable-latest` adlı **tek bir rolling release**'e yükler (eski asset'i ezer).
+
+İndirme adresi (repo public ise):
+
+```text
+https://github.com/<kullanici>/<repo>/releases/latest/download/Skua-Portable-x64.zip
+```
+
+Repo private ise aynı release sayfasından GitHub oturumuyla indirilir.
+Actions sekmesinden **Portable isolated build → Run workflow** ile elle de
+tetiklenebilir.
+
+Notlar:
+
+- Upstream merge çakışırsa workflow **başarısız olur** ve son çalışan release
+  korunur. Çakışmayı yerelde `git fetch upstream && git merge upstream/master`
+  ile çözüp push edince yeni build tetiklenir.
+- Public repoda `Flash.ocx` ve `skua.swf` herkese açık dağıtılır (lisans/ToS
+  riski). Private repo bu riski azaltır ama indirme için oturum gerekir.
+- Actions dakikaları: public repoda sınırsız; private repoda aylık ücretsiz kota
+  vardır (6 saatlik kontrol + seyrek build bu kotaya rahat sığar).
+
 ## Doğrulanan sonuçlar (bu makinede)
 
 - `Flash.ocx`, sistemde **kayıtlı değilken** yalnızca manifest ile yüklendi.
