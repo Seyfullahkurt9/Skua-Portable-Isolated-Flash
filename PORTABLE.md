@@ -173,11 +173,13 @@ dist\Skua-Portable-x64\Skua.exe       (doğrudan oyun istemcisi)
 - `Skua-Portable-x64.zip`, `SHA256SUMS.txt` ve `build-info.txt` dosyalarını
   `portable-latest` adlı **tek bir rolling release**'e yükler (eski asset'i ezer).
 
-İndirme adresi (repo public ise):
+İndirme adresi (bu fork):
 
 ```text
-https://github.com/<kullanici>/<repo>/releases/latest/download/Skua-Portable-x64.zip
+https://github.com/Seyfullahkurt9/Skua/releases/latest/download/Skua-Portable-x64.zip
 ```
+
+Fork: <https://github.com/Seyfullahkurt9/Skua>
 
 Repo private ise aynı release sayfasından GitHub oturumuyla indirilir.
 Actions sekmesinden **Portable isolated build → Run workflow** ile elle de

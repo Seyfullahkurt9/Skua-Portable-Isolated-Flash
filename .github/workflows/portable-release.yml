@@ -76,9 +76,9 @@ jobs:
             exit 1
           }
 
-          git push origin HEAD:master
-          if ($LASTEXITCODE -ne 0) { throw "Could not push the merged master branch." }
-
+          # Do not push yet: the merge is pushed only after the portable build
+          # and release succeed. If the build fails, the fork's master stays on
+          # the last good commit and the next scheduled run retries.
           "changed=true" >> $env:GITHUB_OUTPUT
 
       - name: Decide whether to build
@@ -175,3 +175,21 @@ jobs:
           }
 
           if ($LASTEXITCODE -ne 0) { throw "Release upload failed." }
+
+      - name: Push merged master
+        if: success() && steps.sync.outputs.changed == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          git push origin HEAD:master
+          if ($LASTEXITCODE -ne 0) {
+            # The releases.json bot (or a concurrent run) may have moved
+            # origin/master while we were building. Merge and retry once.
+            Write-Host "Push rejected; merging origin/master and retrying."
+            git fetch origin master
+            git merge --no-edit origin/master
+            if ($LASTEXITCODE -ne 0) { throw "Could not merge origin/master." }
+            git push origin HEAD:master
+            if ($LASTEXITCODE -ne 0) { throw "Could not push the merged master branch." }
+          }
