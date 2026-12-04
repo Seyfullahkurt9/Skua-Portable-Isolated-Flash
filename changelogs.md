@@ -4,12 +4,12 @@
 Automated self-contained portable build.
 
 - Upstream: auqw/Skua
-- Commit: 028e89475b8c3cfdac2c495b1f0b173a99120c63
+- Commit: 82e4915503d74b0ac33748db4147d5f17cd4f994
 - Flash: bundled, registration-free, isolated in Skua.FlashHost.exe
 - Extract Skua-Portable-x64.zip and run Start.cmd.
 
 See PORTABLE.md inside the zip for architecture, verification and limitations.
-Build log: https://github.com/Seyfullahkurt9/Skua/actions/runs/47270922703
+Build log: https://github.com/Seyfullahkurt9/Skua/actions/runs/47271601886
 
 ---
 

@@ -34,13 +34,13 @@
     "immutable": false,
     "prerelease": false,
     "created_at": "2026-12-04T04:58:12Z",
-    "updated_at": "2026-12-04T05:04:39Z",
+    "updated_at": "2026-12-04T05:10:08Z",
     "published_at": "2026-12-04T05:00:32Z",
     "assets": [
       {
-        "url": "https://api.github.com/repos/Seyfullahkurt9/Skua/releases/assets/830560229",
-        "id": 830560229,
-        "node_id": "RA_kwDOWGVX4M4xgVfl",
+        "url": "https://api.github.com/repos/Seyfullahkurt9/Skua/releases/assets/830576655",
+        "id": 830576655,
+        "node_id": "RA_kwDOWGVX4M4xgZgP",
         "name": "build-info.txt",
         "label": "",
         "uploader": {
@@ -67,16 +67,16 @@
         "content_type": "text/plain; charset=utf-8",
         "state": "uploaded",
         "size": 154,
-        "digest": "sha256:cdd5e518b5165e348238e0df52a7203fe25cf51966960521d87e2fe6a7e4b8aa",
+        "digest": "sha256:b75e2e324e2bf30c0e2ced358ec5307e9661e02f6d86d5088cd49b544267a203",
         "download_count": 0,
-        "created_at": "2026-12-04T05:04:33Z",
-        "updated_at": "2026-12-04T05:04:34Z",
+        "created_at": "2026-12-04T05:10:04Z",
+        "updated_at": "2026-12-04T05:10:05Z",
         "browser_download_url": "https://github.com/Seyfullahkurt9/Skua/releases/download/portable-latest/build-info.txt"
       },
       {
-        "url": "https://api.github.com/repos/Seyfullahkurt9/Skua/releases/assets/830560228",
-        "id": 830560228,
-        "node_id": "RA_kwDOWGVX4M4xgVfk",
+        "url": "https://api.github.com/repos/Seyfullahkurt9/Skua/releases/assets/830576652",
+        "id": 830576652,
+        "node_id": "RA_kwDOWGVX4M4xgZgM",
         "name": "SHA256SUMS.txt",
         "label": "",
         "uploader": {
@@ -103,16 +103,16 @@
         "content_type": "text/plain; charset=utf-8",
         "state": "uploaded",
         "size": 89,
-        "digest": "sha256:adb6af634601e6ec0cd1c3cbb0a2d0b73610570592df02a8c7092e2ad6881708",
+        "digest": "sha256:4b89c9f2d826c7ca3daa083cf9f11437da318f616cf970a2635103452f55fdba",
         "download_count": 0,
-        "created_at": "2026-12-04T05:04:33Z",
-        "updated_at": "2026-12-04T05:04:34Z",
+        "created_at": "2026-12-04T05:10:04Z",
+        "updated_at": "2026-12-04T05:10:05Z",
         "browser_download_url": "https://github.com/Seyfullahkurt9/Skua/releases/download/portable-latest/SHA256SUMS.txt"
       },
       {
-        "url": "https://api.github.com/repos/Seyfullahkurt9/Skua/releases/assets/830560231",
-        "id": 830560231,
-        "node_id": "RA_kwDOWGVX4M4xgVfn",
+        "url": "https://api.github.com/repos/Seyfullahkurt9/Skua/releases/assets/830576657",
+        "id": 830576657,
+        "node_id": "RA_kwDOWGVX4M4xgZgR",
         "name": "Skua-Portable-x64.zip",
         "label": "",
         "uploader": {
@@ -138,16 +138,16 @@
         },
         "content_type": "application/zip",
         "state": "uploaded",
-        "size": 97557268,
-        "digest": "sha256:52b685f727c1c4e99330cd0e9600e6a781349e1ce01cdb978fbd29d593fb7bee",
+        "size": 97553425,
+        "digest": "sha256:f0b597f76b93fe7cbd4ad5f416366ac19194e29beef30928d5c3c8840c992cbf",
         "download_count": 0,
-        "created_at": "2026-12-04T05:04:33Z",
-        "updated_at": "2026-12-04T05:04:38Z",
+        "created_at": "2026-12-04T05:10:04Z",
+        "updated_at": "2026-12-04T05:10:07Z",
         "browser_download_url": "https://github.com/Seyfullahkurt9/Skua/releases/download/portable-latest/Skua-Portable-x64.zip"
       }
     ],
     "tarball_url": "https://api.github.com/repos/Seyfullahkurt9/Skua/tarball/portable-latest",
     "zipball_url": "https://api.github.com/repos/Seyfullahkurt9/Skua/zipball/portable-latest",
-    "body": "Automated self-contained portable build.\n\n- Upstream: auqw/Skua\n- Commit: 028e89475b8c3cfdac2c495b1f0b173a99120c63\n- Flash: bundled, registration-free, isolated in Skua.FlashHost.exe\n- Extract Skua-Portable-x64.zip and run Start.cmd.\n\nSee PORTABLE.md inside the zip for architecture, verification and limitations.\nBuild log: https://github.com/Seyfullahkurt9/Skua/actions/runs/47270922703"
+    "body": "Automated self-contained portable build.\n\n- Upstream: auqw/Skua\n- Commit: 82e4915503d74b0ac33748db4147d5f17cd4f994\n- Flash: bundled, registration-free, isolated in Skua.FlashHost.exe\n- Extract Skua-Portable-x64.zip and run Start.cmd.\n\nSee PORTABLE.md inside the zip for architecture, verification and limitations.\nBuild log: https://github.com/Seyfullahkurt9/Skua/actions/runs/47271601886"
   }
 ]
