@@ -1,5 +1,6 @@
 using Skua.Core.Interfaces;
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace Skua.WPF.Flash;
@@ -24,15 +25,23 @@ public sealed class RemoteFlashSurface : IFlashHostSurface
     private const uint SWP_FRAMECHANGED = 0x0020;
     private const uint SWP_SHOWWINDOW = 0x0040;
 
+    private static readonly bool DebugEnabled =
+        string.Equals(Environment.GetEnvironmentVariable("SKUA_FLASH_HOST_DEBUG"), "1", StringComparison.Ordinal);
+
+    private readonly Action? _requestFocus;
     private IntPtr _parent;
     private int _width = 958;
     private int _height = 550;
+    private uint _uiThreadId;
+    private uint _hostThreadId;
+    private bool _inputAttached;
 
     public IntPtr WindowHandle { get; }
 
-    public RemoteFlashSurface(IntPtr windowHandle)
+    public RemoteFlashSurface(IntPtr windowHandle, Action? requestFocus = null)
     {
         WindowHandle = windowHandle;
+        _requestFocus = requestFocus;
     }
 
     public void Attach(IntPtr parentHandle)
@@ -41,15 +50,36 @@ public sealed class RemoteFlashSurface : IFlashHostSurface
             return;
 
         _parent = parentHandle;
-        SetParent(WindowHandle, parentHandle);
 
+        // SetParent deliberately does not touch the window styles, and a
+        // top-level (WS_POPUP) window must become WS_CHILD *before* it is
+        // reparented, otherwise activation and input handling stay broken.
         long style = GetWindowLongPtr(WindowHandle, GWL_STYLE).ToInt64();
         style &= ~(long)(WS_POPUP | WS_CAPTION | WS_THICKFRAME);
         style |= WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN;
         SetWindowLongPtr(WindowHandle, GWL_STYLE, new IntPtr(style));
 
+        SetParent(WindowHandle, parentHandle);
+
+        // Keyboard focus is per input queue. The host window belongs to another
+        // process/thread, so SetFocus alone is a no-op until the two input
+        // queues are attached. Attach them for as long as the surface is hosted
+        // so the Flash control can own the focus while the game is clicked.
+        if (_inputAttached)
+        {
+            AttachThreadInput(_uiThreadId, _hostThreadId, false);
+            _inputAttached = false;
+        }
+
+        _uiThreadId = GetCurrentThreadId();
+        _hostThreadId = GetWindowThreadProcessId(WindowHandle, out _);
+        if (_hostThreadId != 0 && _hostThreadId != _uiThreadId)
+            _inputAttached = AttachThreadInput(_uiThreadId, _hostThreadId, true);
+
         Resize(_width, _height);
-        SetFocus(WindowHandle);
+        Focus();
+
+        Log($"attach uiThread={_uiThreadId} hostThread={_hostThreadId} inputAttached={_inputAttached}");
     }
 
     public void Resize(int width, int height)
@@ -70,10 +100,29 @@ public sealed class RemoteFlashSurface : IFlashHostSurface
             SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
     }
 
+    public void Focus()
+    {
+        if (WindowHandle == IntPtr.Zero)
+            return;
+
+        // The host owns the ActiveX control, so it is the only one that can put
+        // focus on the actual Flash window (not just the outer form).
+        if (_requestFocus is not null)
+            _requestFocus();
+        else
+            SetFocus(WindowHandle);
+    }
+
     public void Detach()
     {
         if (WindowHandle == IntPtr.Zero)
             return;
+
+        if (_inputAttached)
+        {
+            AttachThreadInput(_uiThreadId, _hostThreadId, false);
+            _inputAttached = false;
+        }
 
         if (_parent != IntPtr.Zero)
         {
@@ -84,6 +133,20 @@ public sealed class RemoteFlashSurface : IFlashHostSurface
             SetWindowLongPtr(WindowHandle, GWL_STYLE, new IntPtr(style));
             _parent = IntPtr.Zero;
         }
+    }
+
+    private static void Log(string message)
+    {
+        if (!DebugEnabled)
+            return;
+
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(Path.GetTempPath(), "skua-flashhost.log"),
+                $"{DateTime.Now:O} surface: {message}{Environment.NewLine}");
+        }
+        catch { /* ignored */ }
     }
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -104,6 +167,15 @@ public sealed class RemoteFlashSurface : IFlashHostSurface
         int cx,
         int cy,
         uint flags);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
 
     [DllImport("user32.dll")]
     private static extern IntPtr SetFocus(IntPtr hWnd);

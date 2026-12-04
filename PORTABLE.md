@@ -23,7 +23,7 @@ gerektirmeden** çalıştıran taşınabilir paket değişikliklerini açıklar.
 | `Publish-Portable.ps1` | Self-contained portable paket üretir. |
 | **`Skua.FlashHost/`** | Flash ActiveX'i ayrı süreçte barındıran `Skua.FlashHost.exe` (reg-free COM + named pipe). |
 | **`Skua.WPF/Flash/RemoteFlashSession.cs`** | Host sürecini başlatır, named-pipe üzerinden `CallFunction` gönderir, `FlashCall` olaylarını iletir. |
-| **`Skua.WPF/Flash/RemoteFlashSurface.cs`** | Host penceresini `SetParent` ile Skua arayüzüne gömer. |
+| **`Skua.WPF/Flash/RemoteFlashSurface.cs`** | Host penceresini `SetParent` ile Skua arayüzüne gömer ve `AttachThreadInput` ile klavye odağını köprüler. |
 | **`Skua.WPF/Flash/ProcessHardening.cs`** | Host'u Job Object (`KILL_ON_JOB_CLOSE`) içine alır ve token bütünlüğünü **Low**'a düşürür. |
 | **`Skua.Core.Interfaces/Flash/IFlashHostSurface.cs`** | UI ile host yüzeyi arasındaki soyutlama. |
 | **`GameContainerUserControl`** | Uzak modda WinForms panel oluşturup host penceresini içine yerleştirir. |
@@ -99,6 +99,20 @@ $env:SKUA_FLASH_HOST_JOB = "0"        # Job Object'i kapat
 $env:SKUA_FLASH_HOST_DEBUG = "1"      # %TEMP%\skua-flashhost.log'a tanılama yaz
 ```
 
+### Klavye odağı (ayrı süreç)
+
+Flash ayrı süreçte olduğu için `SetParent` tek başına klavyeyi oyuna vermez:
+Windows'ta odak **thread başına** tutulur ve `SetFocus` yalnızca çağıran thread'in
+girdi kuyruğunu etkiler. `RemoteFlashSurface`, host penceresini gömerken ana UI
+thread'i ile host thread'inin girdi kuyruklarını `AttachThreadInput` ile birleştirir;
+host da `WM_MOUSEACTIVATE` / `WM_SETFOCUS` ve `focus` pipe komutuyla odağı gerçek
+`MacromediaFlashPlayerActiveX` penceresine taşır. Sonuç: oyun alanına tıklandığında
+klavye Flash'a gider, Skua'daki bir alana tıklandığında geri döner.
+
+> Takas: girdi kuyrukları paylaşıldığı için Flash host'u kilitlenirse ana Skua
+> arayüzünün girdi işlemesi de etkilenebilir. Bu durumda `SKUA_FLASH_HOST=0` ile
+> in-process moda dönülebilir.
+
 ### Low integrity'nin bedeli
 
 - Flash `%APPDATA%\Macromedia\...` altına `.sol` **yazamaz** (Medium bütünlüğünde
@@ -160,6 +174,9 @@ dist\Skua-Portable-x64\Skua.exe       (doğrudan oyun istemcisi)
 - Self-contained publish (~215 MB, x64) .NET kurulumu olmadan açıldı; pencere
   başlığı `Skua - 1.4.6.0`, veriler `dist\...\Data` altında oluştu.
 - `EoLHook` devre dışıyken Flash 34.0.0.376 sorunsuz çalıştı.
+- Klavye odağı: oyun alanına tıklandığında odak
+  `MacromediaFlashPlayerActiveX` penceresine geçti; `GetGUIThreadInfo` ile ana UI
+  ve host thread'lerinin aynı odak penceresini gördüğü doğrulandı.
 
 ## Bilinen sınırlar
 
@@ -179,6 +196,10 @@ dist\Skua-Portable-x64\Skua.exe       (doğrudan oyun istemcisi)
 5. **Lisans:** Depoda `LICENSE` yok. `Flash.ocx` (CleanFlash türevi) yeniden
    dağıtımı Adobe lisansı açısından hukuken gri; AQW kullanım şartları/hesap banı
    riski ayrıca değerlendirilmelidir.
+6. **Klavye odağı girdi kuyruğu paylaşımına dayanır.** Ayrı süreçteki Flash'a
+   klavye verebilmek için ana UI thread'i ile host thread'i `AttachThreadInput`
+   ile bağlanır. Bu, iki sürecin girdi durumunu paylaşması demektir; host kilitlenirse
+   ana arayüzün girdisi de etkilenebilir. `SKUA_FLASH_HOST=0` in-process moda döner.
 
 ## Sonraki fazlar
 

@@ -1,6 +1,7 @@
 using AxShockwaveFlashObjects;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -162,6 +163,11 @@ internal static class Program
                         form.BeginInvoke(new Action(() => form.InvokeCall(id, xml ?? string.Empty)));
                         break;
 
+                    case "focus":
+                        form.BeginInvoke(new Action(form.FocusFlash));
+                        form.ReplyOk(id, null);
+                        break;
+
                     default:
                         form.ReplyError(id, $"unknown command '{cmd}'");
                         break;
@@ -234,6 +240,7 @@ internal sealed class FlashHostForm : Form
         _flash.Name = "flash";
         _flash.Dock = DockStyle.Fill;
         _flash.TabIndex = 0;
+        _flash.TabStop = true;
         _flash.FlashCall += OnFlashCall;
         Controls.Add(_flash);
 
@@ -316,6 +323,38 @@ internal sealed class FlashHostForm : Form
             }
         }
     }
+
+    private const int WM_SETFOCUS = 0x0007;
+    private const int WM_MOUSEACTIVATE = 0x0021;
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+
+        // The host window is reparented into Skua's window in another process,
+        // so clicking the game area does not make this form (or the ActiveX
+        // control) the keyboard focus target. Move focus to Flash on click and
+        // whenever the form itself is focused.
+        if (m.Msg == WM_MOUSEACTIVATE || m.Msg == WM_SETFOCUS)
+        {
+            try { BeginInvoke(new Action(FocusFlash)); } catch { /* ignored */ }
+        }
+    }
+
+    /// <summary>Gives the embedded ActiveX control the keyboard focus.</summary>
+    public void FocusFlash()
+    {
+        if (!_flash.IsHandleCreated)
+            return;
+
+        _flash.Select();
+        _flash.Focus();
+        if (!_flash.Focused)
+            SetFocus(_flash.Handle);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetFocus(IntPtr hWnd);
 
     protected override void Dispose(bool disposing)
     {

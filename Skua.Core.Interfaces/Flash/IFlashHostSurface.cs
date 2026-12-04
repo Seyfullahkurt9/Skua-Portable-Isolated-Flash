@@ -18,6 +18,12 @@ public interface IFlashHostSurface
     /// <summary>Resizes the host window to the given client size in pixels.</summary>
     void Resize(int width, int height);
 
+    /// <summary>
+    /// Gives keyboard focus to the Flash control inside the host process.
+    /// Cross-process reparenting does not move the input focus by itself.
+    /// </summary>
+    void Focus();
+
     /// <summary>Detaches the host window from its parent.</summary>
     void Detach();
 }

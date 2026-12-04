@@ -150,6 +150,26 @@ internal sealed class RemoteFlashSession : IDisposable
         return session;
     }
 
+    /// <summary>
+    /// Asks the host to put keyboard focus on the ActiveX control. The host owns
+    /// the control, so it is the only process that can focus the real Flash
+    /// window (the outer host window is reparented into Skua).
+    /// </summary>
+    public void RequestFocus()
+    {
+        if (_disposed)
+            return;
+
+        try
+        {
+            SendRaw(new { id = 0, cmd = "focus" });
+        }
+        catch
+        {
+            // The host is gone; the regular disconnect path will report it.
+        }
+    }
+
     public string? CallFunction(string xml, TimeSpan? timeout = null)
     {
         if (_disposed)

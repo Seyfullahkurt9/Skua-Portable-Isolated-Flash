@@ -117,7 +117,7 @@ public class FlashUtil : IFlashUtil
                     new InvalidOperationException("The isolated Flash host exited unexpectedly."),
                     "FlashHost"));
 
-            _messenger.Send<FlashHostSurfaceMessage>(new(new RemoteFlashSurface(_remote.HostWindowHandle)));
+            _messenger.Send<FlashHostSurfaceMessage>(new(new RemoteFlashSurface(_remote.HostWindowHandle, _remote.RequestFocus)));
             _messenger.Send<FlashHostStatusMessage>(
                 new($"Flash is isolated in Skua.FlashHost.exe ({_remote.HardeningStatus})."));
         }
